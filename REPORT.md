@@ -32,8 +32,8 @@ To make the Playwright tests portable between my local Windows machine (running 
 - I installed Chromium using `npx playwright install --with-deps chromium` so headless Chromium has all required Linux system libraries in GitHub Actions.
 
 ## 5. One test that was flaky or failed for a reason you did not expect. What caused it?
-نسيان إعادة تشغيل الـ Backend بعد إصلاح الكود (الأبسط والأكثر واقعية مع Eclipse)
-عندما تعدّل كود OrderService.java لإصلاح خطأ quantity = 0 وتنسى إيقاف وتشغيل OrderApplication مجدداً في Eclipse، تستمر اختبارات Playwright API بالفشل رغم أن الكود الجديد سليم لأنها تتصل بالنسخة القديمة الشغالة على المنفذ 8080.
+Forgetting to restart the backend after fixing the code (the most common and realistic scenario when using Eclipse):
+If you modify the code in `OrderService.java` to fix a bug—such as `quantity = 0`—but fail to stop and restart `OrderApplication` within Eclipse, your Playwright API tests will continue to fail. Even though the new code is correct, the tests remain linked to the old version still running on port 8080.
 
 
 **Example A (if Playwright failed locally before the backend was ready):**
