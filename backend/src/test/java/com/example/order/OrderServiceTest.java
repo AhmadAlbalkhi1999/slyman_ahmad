@@ -17,94 +17,93 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class OrderServiceTest {
 
     @Mock
-    private PaymentGateway paymentGateway;
+    private PaymentGateway gatewayMock;
 
-    private OrderService orderService;
+    private OrderService service;
 
     @BeforeEach
-    void setUp() {
-        orderService = new OrderService(paymentGateway);
+    void initOrderService() {
+        service = new OrderService(gatewayMock);
     }
 
     @Test
-    void successfulCheckoutReturnsPaidAndCorrectTotal() {
-        when(paymentGateway.charge("C-10", 60.0)).thenReturn(true);
+    void shouldCompleteOrderAsPaidWithCorrectTotal() {
+        when(gatewayMock.charge("Ahmad1", 75.0)).thenReturn(true);
 
-        Order order = orderService.checkout("C-10", 2, 30.0);
+        Order result = service.checkout("Ahmad1", 3, 25.0);
 
-        assertNotNull(order.getId());
-        assertEquals("PAID", order.getStatus());
-        assertEquals(60.0, order.getTotal(), 0.001);
-        verify(paymentGateway).charge("C-10", 60.0);
-       
+        assertNotNull(result.getId());
+        assertEquals("PAID", result.getStatus());
+        assertEquals(75.0, result.getTotal(), 0.001);
+        verify(gatewayMock).charge("Ahmad1", 75.0);
     }
 
     @Test
-    void declinedPaymentReturnsFailedStatus() {
-        when(paymentGateway.charge("C-20", 40.0)).thenReturn(false);
+    void shouldMarkOrderAsFailedWhenPaymentDeclined() {
+        when(gatewayMock.charge("Ahmad2", 60.0)).thenReturn(false);
 
-        Order order = orderService.checkout("C-20", 2, 20.0);
+        Order result = service.checkout("Ahmad2", 4, 15.0);
 
-        assertEquals("FAILED", order.getStatus());
-        assertEquals(40.0, order.getTotal(), 0.001);
-        verify(paymentGateway).charge("C-20", 40.0);
+        assertEquals("FAILED", result.getStatus());
+        assertEquals(60.0, result.getTotal(), 0.001);
+        verify(gatewayMock).charge("Ahmad2", 60.0);
     }
 
     @Test
-    void missingCustomerIdIsRejected() {
+    void shouldRejectOrderWhenCustomerIdIsMissing() {
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout(null, 2, 10.0));
+                () -> service.checkout(null, 1, 20.0));
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout("   ", 2, 10.0));
+                () -> service.checkout("   ", 1, 20.0));
 
-        verifyNoInteractions(paymentGateway);
+        verifyNoInteractions(gatewayMock);
     }
 
     @Test
-    void zeroQuantityIsRejected() {
+    void shouldRejectOrderWhenQuantityIsZero() {
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout("C-10", 0, 15.0));
+                () -> service.checkout("Ahmad3", 0, 12.5));
 
-        verifyNoInteractions(paymentGateway);
+        verifyNoInteractions(gatewayMock);
     }
 
     @Test
-    void negativeQuantityIsRejected() {
+    void shouldRejectOrderWhenQuantityIsNegative() {
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout("C-10", -3, 15.0));
+                () -> service.checkout("slyman2", -5, 18.0));
 
-        verifyNoInteractions(paymentGateway);
+        verifyNoInteractions(gatewayMock);
     }
 
     @Test
-    void zeroOrNegativeUnitPriceIsRejected() {
+    void shouldRejectOrderWhenUnitPriceIsZeroOrNegative() {
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout("C-10", 2, 0.0));
+                () -> service.checkout("slyman3", 3, 0.0));
         assertThrows(IllegalArgumentException.class,
-                () -> orderService.checkout("C-10", 2, -5.0));
+                () -> service.checkout("slyman3", 3, -10.0));
 
-        verifyNoInteractions(paymentGateway);
+        verifyNoInteractions(gatewayMock);
     }
 
     @Test
-    void subtotalExactly100DoesNotReceiveDiscount() {
-        when(paymentGateway.charge("C-30", 100.0)).thenReturn(true);
+    void shouldNotApplyDiscountWhenSubtotalIsExactly100() {
+        when(gatewayMock.charge("slyman4", 100.0)).thenReturn(true);
 
-        Order order = orderService.checkout("C-30", 2, 50.0);
+        Order result = service.checkout("slyman4", 4, 25.0);
 
-        assertEquals("PAID", order.getStatus());
-        assertEquals(100.0, order.getTotal(), 0.001);
-        verify(paymentGateway).charge("C-30", 100.0);
+        assertEquals("PAID", result.getStatus());
+        assertEquals(100.0, result.getTotal(), 0.001);
+        verify(gatewayMock).charge("slyman4", 100.0);
     }
 
     @Test
-    void subtotalJustAbove100ReceivesTenPercentDiscount() {
-        when(paymentGateway.charge("C-31", 90.9)).thenReturn(true);
+    void shouldApplyTenPercentDiscountWhenSubtotalExceeds100() {
+        when(gatewayMock.charge("Ahmad4", 90.9)).thenReturn(true);
 
-        Order order = orderService.checkout("C-31", 1, 101.0);
+        Order result = service.checkout("Ahmad4", 2, 50.5);
 
-        assertEquals("PAID", order.getStatus());
-        assertEquals(90.9, order.getTotal(), 0.001);
-        verify(paymentGateway).charge("C-31", 90.9);
+        assertEquals("PAID", result.getStatus());
+        assertEquals(90.9, result.getTotal(), 0.001);
+        verify(gatewayMock).charge("Ahmad4", 90.9);
     }
 }
